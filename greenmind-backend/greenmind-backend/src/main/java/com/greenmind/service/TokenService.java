@@ -1,27 +1,58 @@
 package com.greenmind.service;
 
+import com.greenmind.model.User;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.util.Map;
+import java.nio.charset.StandardCharsets;
+import java.security.Key;
+import java.util.Date;
 import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class TokenService {
-    private final Map<String, Long> tokens = new ConcurrentHashMap<>();
+    @Value("${jwt.secret}")
+    private String secret;
 
-    public String generateToken(Long userId) {
-        String token = UUID.randomUUID().toString();
-        tokens.put(token, userId);
-        return token;
+    @Value("${jwt.expiration-ms:3600000}")
+    private long expirationMs;
+
+    private Key signingKey;
+
+    @PostConstruct
+    private void initKey() {
+        this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
-    public Optional<Long> validate(String token) {
-        return Optional.ofNullable(tokens.get(token));
+    public String generateToken(User user) {
+        Date now = new Date();
+        Date expiry = new Date(now.getTime() + expirationMs);
+
+        return Jwts.builder()
+                .setSubject(String.valueOf(user.getId()))
+                .setIssuedAt(now)
+                .setExpiration(expiry)
+                .claim("email", user.getEmail())
+                .claim("role", user.getRole())
+                .signWith(signingKey, SignatureAlgorithm.HS256)
+                .compact();
     }
 
-    public void revoke(String token) {
-        tokens.remove(token);
+    public Optional<Claims> validate(String token) {
+        try {
+            Claims claims = Jwts.parserBuilder()
+                    .setSigningKey(signingKey)
+                    .build()
+                    .parseClaimsJws(token)
+                    .getBody();
+            return Optional.of(claims);
+        } catch (Exception e) {
+            return Optional.empty();
+        }
     }
 }

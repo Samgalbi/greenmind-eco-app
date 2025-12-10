@@ -55,6 +55,7 @@ public class AuthServiceImpl implements AuthService {
 
         return AuthResponse.builder()
                 .email(user.getEmail())
+                .role(user.getRole())
                 .emailVerified(false)
                 .message("Registration successful. Check your email for the verification code.")
                 .build();
@@ -76,10 +77,11 @@ public class AuthServiceImpl implements AuthService {
             throw new BadRequestException("Email not verified");
         }
 
-        String token = tokenService.generateToken(user.getId());
+        String token = tokenService.generateToken(user);
         return AuthResponse.builder()
                 .token(token)
                 .email(user.getEmail())
+                .role(user.getRole())
                 .emailVerified(true)
                 .message("Login successful")
                 .build();
@@ -99,8 +101,9 @@ public class AuthServiceImpl implements AuthService {
             return AuthResponse.builder()
                     .email(user.getEmail())
                     .emailVerified(true)
+                    .role(user.getRole())
                     .message("Email already verified")
-                    .token(tokenService.generateToken(user.getId()))
+                    .token(tokenService.generateToken(user))
                     .build();
         }
 
@@ -112,11 +115,12 @@ public class AuthServiceImpl implements AuthService {
         user.setOtp(null);
         userRepository.save(user);
 
-        String token = tokenService.generateToken(user.getId());
+        String token = tokenService.generateToken(user);
         return AuthResponse.builder()
                 .token(token)
                 .email(user.getEmail())
                 .emailVerified(true)
+                .role(user.getRole())
                 .message("Email verified")
                 .build();
     }

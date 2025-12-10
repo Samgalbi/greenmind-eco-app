@@ -51,10 +51,6 @@ public class Mission {
     @Column(nullable = false)
     private Difficulty difficulty;
 
-    @Min(0)
-    @Column(nullable = false)
-    private Integer progress = 0;
-
     @OneToMany(mappedBy = "mission", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<UserMission> userMissions = new ArrayList<>();
 }
